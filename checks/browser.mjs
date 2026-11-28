@@ -7,6 +7,35 @@ import { north, south, sampleTown, sampleNamespace } from "../preview/fixture.mj
 
 const preview = await startFixture();
 let browser;
+async function checkBrowseFilters(page) {
+  await page.locator("#browse-mode-content-btn").click();
+  const browse = page.locator("#manifest-content");
+  const pairs = await browse.locator("input.filter-input").evaluateAll((filters) =>
+    filters.map((filter) => {
+      const list = filter.parentElement.querySelector("select");
+      return [filter.id, filter.getAttribute("aria-controls"), list.id];
+    })
+  );
+  const ids = new Set();
+  for (const [filterId, controls, listId] of pairs) {
+    assert.ok(filterId && !ids.has(filterId), "Each Browse filter needs a distinct ID");
+    ids.add(filterId);
+    assert.equal(controls, listId, filterId);
+  }
+
+  await browse.locator("summary").filter({ hasText: /^Spawn Areas \(/ }).click();
+  const filter = browse.getByRole("textbox", { name: "Filter spawn areas", exact: true });
+  const list = browse.getByRole("listbox", { name: "Spawn areas results", exact: true });
+  const visibleNames = () => list.getByRole("option").allTextContents();
+  await list.getByRole("option", { name: "South Shelf" }).waitFor({ state: "attached" });
+  assert.deepEqual(await visibleNames(), ["North Shelf", "South Shelf"]);
+  await filter.focus();
+  await page.keyboard.insertText("sOu"); // Input without a keyup, as with a context-menu paste.
+  assert.deepEqual(await visibleNames(), ["South Shelf"]);
+  await filter.fill("");
+  assert.deepEqual(await visibleNames(), ["North Shelf", "South Shelf"]);
+}
+
 async function checkViewport(phone) {
   const context = await browser.newContext({
     viewport: phone ? { width: 390, height: 844 } : { width: 1600, height: 960 },
@@ -40,6 +69,7 @@ async function checkViewport(phone) {
       return [color((height - 1) * width * 4), color(0)];
     });
     assert.deepEqual(colors, [north, south]);
+    if (!phone) await checkBrowseFilters(page);
     const launcher = page.locator("#quick-search-launcher");
     if (await launcher.isVisible()) await launcher.click();
     await page.locator("#quick-search-input").fill(sampleTown);
