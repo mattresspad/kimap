@@ -10,6 +10,7 @@ let browser;
 async function checkBrowseFilters(page) {
   await page.locator("#browse-mode-content-btn").click();
   const browse = page.locator("#manifest-content");
+  assert.equal(await browse.locator("select option").count(), 0, "Unopened lists start empty");
   const pairs = await browse.locator("input.filter-input").evaluateAll((filters) =>
     filters.map((filter) => {
       const list = filter.parentElement.querySelector("select");
@@ -23,11 +24,15 @@ async function checkBrowseFilters(page) {
     assert.equal(controls, listId, filterId);
   }
 
-  await browse.locator("summary").filter({ hasText: /^Spawn Areas \(/ }).click();
+  const summary = browse.locator("summary").filter({ hasText: /^Spawn Areas \(/ });
+  await summary.click();
   const filter = browse.getByRole("textbox", { name: "Filter spawn areas", exact: true });
   const list = browse.getByRole("listbox", { name: "Spawn areas results", exact: true });
   const visibleNames = () => list.getByRole("option").allTextContents();
   await list.getByRole("option", { name: "South Shelf" }).waitFor({ state: "attached" });
+  assert.deepEqual(await visibleNames(), ["North Shelf", "South Shelf"]);
+  await summary.click();
+  await summary.click();
   assert.deepEqual(await visibleNames(), ["North Shelf", "South Shelf"]);
   await filter.focus();
   await page.keyboard.insertText("sOu"); // Input without a keyup, as with a context-menu paste.
@@ -131,6 +136,10 @@ async function checkViewport(phone) {
           !document.querySelector("#workbench-redo-btn").disabled
       );
     }
+    const populatedLists = await page.locator("#manifest-content select").evaluateAll((lists) =>
+      lists.filter((list) => list.options.length > 0).map((list) => list.id)
+    );
+    assert.deepEqual(populatedLists, phone ? [] : ["spawn-areas-list"]);
     assert.deepEqual(issues, []);
     console.log(
       phone ? "Phone survey passed." : "Desktop survey, file interchange and Undo passed."
