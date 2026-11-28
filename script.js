@@ -5308,10 +5308,10 @@ function processWorldStateListData(data) {
     // --- 2. Manifest Tab (Formerly Left Menu) ---
     if (manifestContainer) {
         // Filter Logic
-        manifestContainer.addEventListener('keyup', (event) => {
+        manifestContainer.addEventListener('input', (event) => {
             if (event.target.classList.contains('filter-input')) {
                 const filterText = event.target.value.toLowerCase();
-                const targetListId = event.target.dataset.targetList;
+                const targetListId = event.target.getAttribute('aria-controls');
                 const select = document.getElementById(targetListId);
                 if (select) {
                     for (const option of select.options) {
@@ -6646,7 +6646,8 @@ function populateManifest(_data) {
         if (!itemList || itemList.length === 0) return;
     
         const sortedItems = [...itemList].sort((a, b) => a.Name.localeCompare(b.Name));
-        const listId = `${title.toLowerCase().replace(/ /g, '-')}-list`;
+        const category = title.toLowerCase();
+        const listId = `${category.replace(/ /g, '-')}-list`;
         
         const section = document.createElement('details');
         section.className = 'menu-section';
@@ -6659,9 +6660,12 @@ function populateManifest(_data) {
         filter.type = 'text';
         filter.placeholder = 'Filter...';
         filter.className = 'filter-input';
-        filter.dataset.targetList = listId;
+        filter.id = `${listId}-filter`;
+        filter.setAttribute('aria-label', `Filter ${category}`);
+        filter.setAttribute('aria-controls', listId);
         const select = document.createElement('select');
         select.id = listId;
+        select.setAttribute('aria-label', `${title[0]}${category.slice(1)} results`);
         select.size = 8;
         let populated = false;
         const populateOptions = () => {
