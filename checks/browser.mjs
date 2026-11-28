@@ -85,6 +85,13 @@ async function checkViewport(phone) {
 
     if (!phone) {
       await page.locator("#workbench-task-simulate-btn").click();
+      await page.getByRole("button", { name: "Global Status", exact: true }).filter({ visible: true }).first().click();
+      const help = page.getByRole("button", { name: "Open Faction Mechanics" });
+      await help.focus();
+      await help.press("Enter");
+      await page.waitForFunction(() => document.activeElement?.id === "guide-factions");
+      assert.equal(await page.locator("#guide-factions h3").innerText(), "Faction Mechanics");
+      await page.keyboard.press("Escape");
       const select = page.locator("#character-select-dropdown");
       await select.selectOption("alpha");
       const status = page.locator('input[name="character-status"][value="0"]');
