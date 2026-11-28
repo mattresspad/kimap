@@ -6664,8 +6664,8 @@ function populateManifest(_data) {
         select.setAttribute('aria-label', `${title[0]}${category.slice(1)} results`);
         select.size = 8;
         let populated = false;
-        const populateOptions = () => {
-            if (populated) return false;
+        section.addEventListener('toggle', () => {
+            if (!section.open || populated) return;
             populated = true;
             const fragment = document.createDocumentFragment();
             for (const item of sortedItems) {
@@ -6675,19 +6675,10 @@ function populateManifest(_data) {
                 fragment.appendChild(option);
             }
             select.appendChild(fragment);
-            return true;
-        };
-        section.addEventListener('toggle', () => {
-            if (section.open) populateOptions();
         });
         content.append(filter, select);
         section.append(summary, content);
         targetParent.appendChild(section);
-        mapReadinessCoordinator?.addOptionalJob({
-            id: `manifest-options:${listId}`,
-            priority: -10,
-            run: populateOptions
-        });
     };
 
     // 1. Spawn Areas
