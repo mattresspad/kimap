@@ -102,6 +102,8 @@ export function createWheelZoomGovernor({
   let enabled = false;
   let destroyed = false;
   let locked = false;
+  let activeDirection = 0;
+  let pendingReverseAnchor = null;
   let direction = 0;
   let accumulatedDelta = 0;
   let minimumElapsed = false;
@@ -144,12 +146,19 @@ export function createWheelZoomGovernor({
     clearTimerHandle("minimum");
     clearTimerHandle("safety");
     locked = false;
+    activeDirection = 0;
+    pendingReverseAnchor = null;
+    clearAccumulation();
     minimumElapsed = false;
     zoomFinished = false;
   };
 
   const maybeUnlock = () => {
-    if (locked && minimumElapsed && zoomFinished) unlock();
+    if (!locked || !minimumElapsed || !zoomFinished) return;
+    const reverseDirection = -activeDirection;
+    const anchor = pendingReverseAnchor;
+    unlock();
+    if (anchor) applyStep(reverseDirection, anchor);
   };
 
   const scheduleAccumulationReset = () => {
@@ -177,6 +186,25 @@ export function createWheelZoomGovernor({
     }, safetyDelay);
   };
 
+  function applyStep(nextDirection, anchor) {
+    const currentZoom = mapAdapter.getZoom();
+    const targetZoom = Math.max(
+      mapAdapter.getMinZoom(),
+      Math.min(mapAdapter.getMaxZoom(), currentZoom + nextDirection)
+    );
+    if (targetZoom === currentZoom) return;
+
+    activeDirection = nextDirection;
+    acceptedStepCount += 1;
+    beginLock();
+    try {
+      mapAdapter.setZoomAround(anchor, targetZoom);
+    } catch (error) {
+      unlock();
+      throw error;
+    }
+  }
+
   const stopWheelEvent = (event) => {
     event.preventDefault?.();
     event.stopPropagation?.();
@@ -188,12 +216,13 @@ export function createWheelZoomGovernor({
     if (!Number.isFinite(delta) || delta === 0) return;
 
     stopWheelEvent(event);
-    if (locked) {
+    const nextDirection = delta > 0 ? 1 : -1;
+    if (locked && (zoomFinished || nextDirection === activeDirection || pendingReverseAnchor)) {
+      clearAccumulation();
       discardedEventCount += 1;
       return;
     }
 
-    const nextDirection = delta > 0 ? 1 : -1;
     if (direction !== 0 && direction !== nextDirection) clearAccumulation();
     direction = nextDirection;
     accumulatedDelta += Math.abs(delta);
@@ -203,23 +232,10 @@ export function createWheelZoomGovernor({
       return;
     }
 
-    const currentZoom = mapAdapter.getZoom();
-    const targetZoom = Math.max(
-      mapAdapter.getMinZoom(),
-      Math.min(mapAdapter.getMaxZoom(), currentZoom + nextDirection)
-    );
     clearAccumulation();
-    if (targetZoom === currentZoom) return;
-
     const anchor = mapAdapter.mouseEventToContainerPoint(event);
-    acceptedStepCount += 1;
-    beginLock();
-    try {
-      mapAdapter.setZoomAround(anchor, targetZoom);
-    } catch (error) {
-      unlock();
-      throw error;
-    }
+    if (locked) pendingReverseAnchor = anchor;
+    else applyStep(nextDirection, anchor);
   };
 
   const handleZoomEnd = () => {
@@ -232,6 +248,7 @@ export function createWheelZoomGovernor({
   };
 
   const handleReset = () => {
+    pendingReverseAnchor = null;
     clearAccumulation();
   };
 
@@ -258,7 +275,6 @@ export function createWheelZoomGovernor({
     eventTarget.removeEventListener("pointerleave", handleReset, false);
     focusTarget?.removeEventListener("blur", handleReset, false);
     mapAdapter.off("zoomend", handleZoomEnd);
-    clearAccumulation();
     unlock();
     return true;
   };

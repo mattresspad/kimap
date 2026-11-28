@@ -326,3 +326,41 @@ test("the safety timeout releases a lock when zoomend is missing", () => {
   assert.equal(governor.getSnapshot().locked, false);
   assert.equal(clock.pendingCount(), 0);
 });
+
+test("one threshold-sized reversal waits for both animation completion and cadence", () => {
+  for (const animationMs of [50, 250]) {
+    const { map, element, clock, governor } = createHarness();
+    governor.enable();
+    element.dispatch("wheel", createWheelEvent(60));
+    element.dispatch("wheel", createWheelEvent(-20));
+    element.dispatch("wheel", createWheelEvent(-40, 31, 43));
+    element.dispatch("wheel", createWheelEvent(-120, 77, 88));
+    clock.advance(animationMs);
+    assert.equal(map.calls.length, 1);
+    map.emit("zoomend");
+    if (animationMs < WHEEL_ZOOM_DEFAULTS.minimumStepIntervalMs) {
+      assert.equal(map.calls.length, 1);
+      clock.advance(WHEEL_ZOOM_DEFAULTS.minimumStepIntervalMs - animationMs);
+    }
+    assert.deepEqual(map.calls[1], { anchor: { x: 31, y: 43 }, zoom: -3 });
+    map.emit("zoomend");
+    clock.advance(WHEEL_ZOOM_DEFAULTS.safetyUnlockMs);
+    assert.equal(map.calls.length, 2);
+  }
+});
+
+test("partial, abandoned and timed-out reversals do not replay", () => {
+  for (const reset of ["partial", "pointerleave", "blur", "timeout", "disable"]) {
+    const { map, element, focusTarget, clock, governor } = createHarness();
+    governor.enable();
+    element.dispatch("wheel", createWheelEvent(60));
+    element.dispatch("wheel", createWheelEvent(reset === "partial" ? -30 : -60));
+    if (reset === "pointerleave") element.dispatch("pointerleave");
+    if (reset === "blur") focusTarget.dispatch("blur");
+    if (reset === "disable") governor.disable();
+    if (reset === "timeout") clock.advance(WHEEL_ZOOM_DEFAULTS.safetyUnlockMs);
+    map.emit("zoomend");
+    clock.advance(WHEEL_ZOOM_DEFAULTS.safetyUnlockMs);
+    assert.equal(map.calls.length, 1, reset);
+  }
+});
