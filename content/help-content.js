@@ -150,15 +150,12 @@ export const helpSections = {
 `,
   factions: `
   <h3>Faction Mechanics</h3>
-  <p>Your standing with factions determines how they react to you.</p>
-  <ul>
-    <li><strong>Ally (+60):</strong> They will heal you and defend your outpost.</li>
-    <li><strong>Enemy (-10):</strong> They will attack on sight.</li>
-  </ul>
+  <p>A relation of +60 or higher counts as Ally. Each faction has its own Enemy threshold. A relation at or below that threshold counts as Enemy, and standings between the two cutoffs are Neutral. When the faction data omits a numeric Enemy threshold, the map uses −10.</p>
+  <p>For example, at −15 relations the map classifies a faction with the default threshold as Enemy. In Vanilla, the Scavengers have a threshold of −30, so at −15 they are still Neutral.</p>
 `,
   characters: `
   <h3>Character Status</h3>
-  <p>Ensure your squad is fed and healthy.</p>
+  <p>In <strong>Simulate</strong>, choose a tracked character who is Alive. For example, in the local survey map choose Alpha, select <strong>Imprisoned</strong>, and click <strong>Apply</strong>. Open <strong>Global Status</strong> to inspect the new status and the world states affected by it. Use <strong>Undo</strong> in the Workbench to restore the previous scenario. You can try the same steps with a tracked character on the Vanilla map.</p>
 `,
   markers: `
   <h3>Player Markers</h3>

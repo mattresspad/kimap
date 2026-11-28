@@ -9,7 +9,6 @@ import './modules/global-settings.css';
 import './modules/global-status.css';
 import './modules/help-guide.css';
 import './modules/infamy-tracker.css';
-import './modules/kim-tooltips.css';
 import './modules/paint-tools.css';
 import './modules/player-markers.css';
 import './modules/power-ranks.css';
@@ -56,8 +55,6 @@ import { initGlobalSettings } from
 './modules/global-settings.js';
 import { initHelpGuide } from 
 './modules/help-guide.js';
-import { initInteractiveTooltips } from 
-'./modules/interactive-tooltips.js';
 import { initLandmarksModule } from 
 './modules/landmarks.js';
 import { createLandmarkInspector } from './modules/landmark-inspector.js';
@@ -618,9 +615,8 @@ const topBarController = createTopBarController({
 });
 const shellTransientAdapter = createShellTransientAdapter(topBarController);
 const helpModule = initHelpGuide(windowManager);
-initInteractiveTooltips({
-    tooltipId: 'kim-tooltip',
-    onNavigate: helpModule.handleNavigation
+document.getElementById('faction-mechanics-help-btn').addEventListener('click', () => {
+    helpModule.handleNavigation('guide-factions');
 });
 topBarController.setRegisteredDestinations(['help']);
 const documentTabControllers = [];

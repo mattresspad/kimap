@@ -38,6 +38,17 @@
     padding: 0.5rem;
 }
 
+#faction-mechanics-help-btn {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  margin: 0 0 0 0.25rem;
+  border-radius: 50%;
+  vertical-align: middle;
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
 .status-column h3 {
     margin: 0 0 0.5rem 0;
     padding-bottom: 0.5rem;
